@@ -235,3 +235,19 @@ test('Configurable getEthTimePeriod (all 8 Amharic periods)', () => {
   assert.strictEqual(u.getEthTimePeriod(17, customConfig), 'ምሽት');
   assert.strictEqual(u.getEthTimePeriod(22, customConfig), 'ማታ');
 });
+
+test("Ge'ez numerals round-trip at every magnitude", () => {
+  // Nested myriads: ፻፼ = 100 × 10000, ፼፼ = 10000²
+  assert.strictEqual(u.fromGeez('፻፼'), 1000000);
+  assert.strictEqual(u.fromGeez('፼፼'), 100000000);
+  for (const n of [1, 9, 10, 99, 100, 101, 999, 1000, 2017, 9999, 10000, 10100, 20000, 123456, 1000000, 1234567, 100000000]) {
+    assert.strictEqual(u.fromGeez(u.toGeez(n)), n, `round-trip failed for ${n}`);
+  }
+});
+
+test('toEthiopian reads date-only ISO strings in local time (no UTC day shift)', () => {
+  // `new Date('2023-09-12')` is UTC midnight, i.e. Sep 11 in the Americas.
+  // Run with TZ=America/New_York to exercise the west-of-UTC case.
+  assert.deepStrictEqual(u.toEthiopian('2023-09-12'), { year: 2016, month: 1, day: 1 });
+  assert.deepStrictEqual(u.toEthiopian('2024-11-06'), { year: 2017, month: 2, day: 27 });
+});

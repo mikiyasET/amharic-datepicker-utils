@@ -44,7 +44,9 @@
   "scripts": {
     "build": "tsup",
     "test": "node --test tests/index.test.cjs",
-    "prepublishOnly": "npm run build && npm test"
+    "prepublishOnly": "npm run build && npm test",
+    "preversion": "node scripts/release-changelog.mjs --check",
+    "version": "node scripts/release-changelog.mjs && git add CHANGELOG.md"
   },
   "devDependencies": {
     "tsup": "^8.5.1",

@@ -209,6 +209,7 @@ toGeez(2026);    // "፳፻፳፮"
 fromGeez('፳፻፲፯'); // 2017
 fromGeez('፳፯');   // 27
 fromGeez('፻');    // 100
+fromGeez('፻፼');   // 1000000 (፼ multiplies everything before it)
 ```
 
 ---
@@ -397,9 +398,9 @@ isEthiopianLeapYear(2016); // false
 
 ```bash
 cd amharic-datepicker-utils
-npm install
-npm run build
-npm test
+pnpm install
+pnpm run build
+pnpm test   # runs against dist/, so build first
 
 cd example
 npm install

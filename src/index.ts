@@ -236,8 +236,15 @@ export function toEthiopian(
     month = arg1.getMonth() + 1;
     day = arg1.getDate();
   } else if (typeof arg1 === 'string') {
-    const d = new Date(arg1);
-    if (!isNaN(d.getTime())) {
+    // A date-only ISO string ("2023-09-12") is parsed by `Date` as UTC midnight,
+    // which is the previous day in timezones west of UTC. Read its parts directly.
+    const dateOnly = arg1.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    const d = dateOnly ? null : new Date(arg1);
+    if (dateOnly) {
+      year = parseInt(dateOnly[1], 10);
+      month = parseInt(dateOnly[2], 10);
+      day = parseInt(dateOnly[3], 10);
+    } else if (d && !isNaN(d.getTime())) {
       year = d.getFullYear();
       month = d.getMonth() + 1;
       day = d.getDate();
@@ -447,25 +454,32 @@ export function fromGeez(geez: string): number {
     '፲': 10, '፳': 20, '፴': 30, '፵': 40, '፶': 50, '፷': 60, '፸': 70, '፹': 80, '፺': 90,
   };
 
-  const s = geez.trim();
-  let total = 0;
-  let currentGroup = 0;
+  // Value of a run of ones/tens digits (0–99).
+  const parsePair = (part: string): number => {
+    let n = 0;
+    for (const ch of part) n += map[ch] ?? 0;
+    return n;
+  };
 
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i];
-    if (ch === '፼') {
-      const multiplier = currentGroup === 0 ? 1 : currentGroup;
-      total += multiplier * 10000;
-      currentGroup = 0;
-    } else if (ch === '፻') {
-      const multiplier = currentGroup === 0 ? 1 : currentGroup;
-      total += multiplier * 100;
-      currentGroup = 0;
-    } else if (map[ch]) {
-      currentGroup += map[ch];
+  // Value below 10000: "[pair]፻[pair]". A bare leading ፻ means 1×100.
+  const parseBelowMyriad = (part: string): number => {
+    const idx = part.indexOf('፻');
+    if (idx === -1) return parsePair(part);
+    const hundreds = idx === 0 ? 1 : parsePair(part.slice(0, idx));
+    return hundreds * 100 + parsePair(part.slice(idx + 1));
+  };
+
+  // ፼ multiplies everything before it, so "፻፼" = 100×10000 and "፼፼" = 10000².
+  const segments = geez.trim().split('፼');
+  let total = 0;
+  segments.forEach((seg, i) => {
+    const value = parseBelowMyriad(seg);
+    if (i === 0) {
+      total = segments.length > 1 && value === 0 ? 1 : value;
+    } else {
+      total = total * 10000 + value;
     }
-  }
-  total += currentGroup;
+  });
   return total;
 }
 
