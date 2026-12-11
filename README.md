@@ -10,7 +10,14 @@ Pure TypeScript utilities for Ethiopian (Amharic) calendar and time conversion. 
 
 ---
 
-## What's New in v1.1.0
+## What's New in v1.1.2
+
+- 🔢 **Large Ge'ez numerals**: `fromGeez` reads numbers of one million and above correctly (`fromGeez('፻፼')` → `1000000`), so `fromGeez(toGeez(n))` round-trips for every positive integer.
+- 🌍 **Date-only ISO strings in every time zone**: `toEthiopian('2023-09-12')` reads that local day. It no longer gives the previous day in time zones west of UTC.
+
+Full history: [CHANGELOG.md](https://github.com/mikiyasET/amharic-datepicker-utils/blob/main/CHANGELOG.md).
+
+### Earlier, in v1.1.0
 
 - 🎯 **Fixed & Exact Astronomical Leap Year Algorithm**: Rewritten Julian Day Number (JDN) algorithms with 100% roundtrip consistency across all dates, eliminating edge-case shifts during Pagume 5 / 6 and Ethiopian New Year transitions.
 - ⚡ **Overloaded Conversions**: `toEthiopian` now accepts standard JavaScript `Date` instances, ISO date strings, or year/month/day numbers.
