@@ -8,6 +8,8 @@ into a dated release section automatically (see `scripts/release-changelog.mjs`)
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-11
+
 ### Fixed
 - `fromGeez` now reads numbers of one million and above correctly: `fromGeez('፻፼')` returns `1000000` (it returned `10100`), and `fromGeez(toGeez(n))` round-trips for every positive integer.
 - `toEthiopian('2023-09-12')` and other date-only `YYYY-MM-DD` strings are read as that local day. Before, they were parsed as UTC midnight and gave the previous day in time zones west of UTC.
