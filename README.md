@@ -10,7 +10,11 @@ Pure TypeScript utilities for Ethiopian (Amharic) calendar and time conversion. 
 
 ---
 
-## What's New in v1.1.2
+## What's New in v1.2.0
+
+- 🕐 **Times without a date**: `formatTimeOfDay` writes a time on either clock (`ምሽት 2:00`, `8:00 PM`) and `parseTimeOfDay` reads it back to 24-hour. See [Times Without a Date](#times-without-a-date).
+
+### Earlier, in v1.1.2
 
 - 🔢 **Large Ge'ez numerals**: `fromGeez` reads numbers of one million and above correctly (`fromGeez('፻፼')` → `1000000`), so `fromGeez(toGeez(n))` round-trips for every positive integer.
 - 🌍 **Date-only ISO strings in every time zone**: `toEthiopian('2023-09-12')` reads that local day. It no longer gives the previous day in time zones west of UTC.
@@ -260,6 +264,23 @@ isSameEthDate(start, start);    // true
 
 ---
 
+## Times Without a Date
+
+`formatTimeOfDay` and `parseTimeOfDay` work on a time alone. The value is always a plain 24-hour `{ hour, minute }`:
+
+```typescript
+import { formatTimeOfDay, parseTimeOfDay } from 'amharic-datepicker-utils';
+
+formatTimeOfDay({ hour: 20, minute: 0 });                               // "ምሽት 2:00"
+formatTimeOfDay({ hour: 20, minute: 0 }, { locale: 'en' });             // "Evening 2:00"
+formatTimeOfDay('20:00', { calendarType: 'gregorian' });                // "8:00 PM"
+formatTimeOfDay('8:00 PM', { calendarType: 'gregorian', hourCycle: 24 }); // "20:00"
+
+parseTimeOfDay('2:00 ማታ');     // { hour: 20, minute: 0 }
+parseTimeOfDay('ምሽት 2:00');    // { hour: 20, minute: 0 }
+parseTimeOfDay('not a time'); // null
+```
+
 ## Time Conversion & Custom Periods
 
 Convert between the Ethiopian 12-hour clock and the 24-hour standard clock:
@@ -378,6 +399,9 @@ isEthiopianLeapYear(2016); // false
 | `toEthiopianTime(h, m)` | Gregorian 24h to Ethiopian 12h clock |
 | `toGregorianTime(h, m, ampm)` | Ethiopian 12h clock to Gregorian 24h |
 | `getEthTimePeriod(hour, config?)` | Returns `'ንጋት'` \| `'ጠዋት'` \| `'ከሰዓት'` \| `'ወደ ማታ'` \| `'ምሽት'` \| `'ማታ'` \| `'ሌሊት'` \| `'እኩለ ሌሊት'` |
+| `formatTimeOfDay(time, options?)` | Writes a `{ hour, minute }` (24-hour), `Date` or time text on the Ethiopian or Gregorian clock |
+| `parseTimeOfDay(text)` | Reads a time in any of those forms to `{ hour, minute }`, or `null` |
+| `ethTimePeriodsEn` | English names of the 8 periods, in the order of `ethTimePeriods` |
 | `getDayOfWeek(date \| y, m, d)` | Day of week index (0 = Sunday, 6 = Saturday) |
 | `getEthDayName(date, options?)` | Localized day name (Amharic or English) |
 | `getFirstDayOfMonth(y, m)` | Day of week for the 1st of an Ethiopian month |

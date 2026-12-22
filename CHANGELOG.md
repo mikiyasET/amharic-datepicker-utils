@@ -8,6 +8,11 @@ into a dated release section automatically (see `scripts/release-changelog.mjs`)
 
 ## [Unreleased]
 
+### Added
+- `formatTimeOfDay`: writes a time without a date on either clock, for example `ምሽት 2:00`, `Evening 2:00`, `8:00 PM` or `20:00`.
+- `parseTimeOfDay`: reads `20:00`, `8:00 PM`, `2:00 ማታ`, `ምሽት 2:00` or `Evening 2:00` back to a 24-hour time, or `null` when the text is not a time.
+- `ethTimePeriodsEn`: English names of the eight periods, in the order of `ethTimePeriods`.
+
 ## [1.1.3] - 2026-12-11
 
 ### Changed

@@ -251,3 +251,41 @@ test('toEthiopian reads date-only ISO strings in local time (no UTC day shift)',
   assert.deepStrictEqual(u.toEthiopian('2023-09-12'), { year: 2016, month: 1, day: 1 });
   assert.deepStrictEqual(u.toEthiopian('2024-11-06'), { year: 2017, month: 2, day: 27 });
 });
+
+test('formatTimeOfDay writes a time without a date on both clocks', () => {
+  const at = (hour, minute) => ({ hour, minute });
+  assert.strictEqual(u.formatTimeOfDay(at(20, 0)), 'ምሽት 2:00');
+  assert.strictEqual(u.formatTimeOfDay(at(20, 0), { locale: 'en' }), 'Evening 2:00');
+  assert.strictEqual(u.formatTimeOfDay(at(6, 5)), 'ጠዋት 12:05');
+  assert.strictEqual(u.formatTimeOfDay(at(0, 30)), 'እኩለ ሌሊት 6:30');
+  assert.strictEqual(u.formatTimeOfDay(at(20, 0), { calendarType: 'gregorian' }), '8:00 PM');
+  assert.strictEqual(u.formatTimeOfDay(at(0, 5), { calendarType: 'gregorian' }), '12:05 AM');
+  assert.strictEqual(u.formatTimeOfDay(at(7, 5), { calendarType: 'gregorian', hourCycle: 24 }), '07:05');
+  assert.strictEqual(u.formatTimeOfDay(new Date(2024, 10, 6, 14, 30)), 'ከሰዓት 8:30');
+  assert.strictEqual(u.formatTimeOfDay('20:00'), 'ምሽት 2:00');
+  assert.strictEqual(u.formatTimeOfDay(at(6, 0), { periodConfig: { morningStart: 7 } }), 'ንጋት 12:00');
+  assert.strictEqual(u.formatTimeOfDay(at(24, 0)), '');
+  assert.strictEqual(u.formatTimeOfDay('nope'), '');
+});
+
+test('parseTimeOfDay reads every way a time is written', () => {
+  const read = (s, h, m) => assert.deepStrictEqual(u.parseTimeOfDay(s), { hour: h, minute: m }, s);
+  read('20:00', 20, 0);
+  read(' 7:05 ', 7, 5);
+  read('8:00 PM', 20, 0);
+  read('12:05 am', 0, 5);
+  read('2:00 ማታ', 20, 0);
+  read('ቀን 1:30', 7, 30);
+  read('Day 1:30', 7, 30);
+  read('late night 9:15', 3, 15);
+  for (const bad of ['', '24:00', '7:60', '13:00 PM', '0:30 ማታ', '2:00 xyz', 'ምሽት 2:00 PM', '2', '20:00:00']) {
+    assert.strictEqual(u.parseTimeOfDay(bad), null, bad);
+  }
+  // Everything formatTimeOfDay writes reads back to the same time.
+  for (let hour = 0; hour < 24; hour++) {
+    for (const o of [{}, { locale: 'en' }, { calendarType: 'gregorian' }, { calendarType: 'gregorian', hourCycle: 24 }]) {
+      const time = { hour, minute: 45 };
+      assert.deepStrictEqual(u.parseTimeOfDay(u.formatTimeOfDay(time, o)), time);
+    }
+  }
+});

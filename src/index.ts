@@ -69,6 +69,22 @@ export interface FormatOptions {
   periodConfig?: EthTimePeriodConfig;
 }
 
+/** A time of day with no date, on the 24-hour clock. */
+export interface TimeOfDay {
+  hour: number;   // 0-23
+  minute: number; // 0-59
+}
+
+export interface TimeFormatOptions {
+  /** The clock to write the time on (default: 'ethiopian') */
+  calendarType?: 'ethiopian' | 'gregorian';
+  /** Gregorian clock only: 12-hour with AM / PM (default) or 24-hour */
+  hourCycle?: 12 | 24;
+  /** Language of the period names on the Ethiopian clock (default: 'am') */
+  locale?: 'am' | 'en';
+  periodConfig?: EthTimePeriodConfig;
+}
+
 // ─── Arrays & Localization Data ──────────────────────────────────
 export const ethMonths: readonly string[] = [
   "መስከረም", "ጥቅምት", "ኅዳር", "ታኅሣሥ", "ጥር", "የካቲት",
@@ -108,6 +124,11 @@ export const ethTimePeriods: readonly EthTimePeriod[] = [
   'ማታ',
   'ሌሊት',
   'እኩለ ሌሊት',
+];
+
+/** English names of the periods, in the order of `ethTimePeriods`. */
+export const ethTimePeriodsEn: readonly string[] = [
+  'Dawn', 'Morning', 'Afternoon', 'Dusk', 'Evening', 'Night', 'Late night', 'Midnight',
 ];
 
 export const gregMonths: readonly string[] = [
@@ -831,4 +852,65 @@ export function toGregorianTime24h(hour12: number, ampm: GregAMPM): number {
   if (ampm === 'PM' && hour12 < 12) hour24 += 12;
   if (ampm === 'AM' && hour12 === 12) hour24 = 0;
   return hour24;
+}
+
+// ─── Time of Day (no date) ────────────────────────────────────────
+
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+const isTimeOfDay = (hour: number, minute: number): boolean =>
+  Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour < 24 && minute >= 0 && minute < 60;
+
+/**
+ * Writes a time of day on the Ethiopian or the Gregorian clock.
+ *
+ * Takes a 24-hour `{ hour, minute }`, a `Date` (its local time) or any text `parseTimeOfDay`
+ * reads. Returns an empty string for an invalid time.
+ *
+ * - `formatTimeOfDay({ hour: 20, minute: 0 })` → `ምሽት 2:00`
+ * - `formatTimeOfDay('20:00', { calendarType: 'gregorian' })` → `8:00 PM`
+ */
+export function formatTimeOfDay(time: TimeOfDay | Date | string, options: TimeFormatOptions = {}): string {
+  const t = typeof time === 'string'
+    ? parseTimeOfDay(time)
+    : time instanceof Date
+      ? { hour: time.getHours(), minute: time.getMinutes() }
+      : time;
+  if (!t || !isTimeOfDay(t.hour, t.minute)) return '';
+
+  const { calendarType = 'ethiopian', hourCycle = 12, locale = 'am', periodConfig } = options;
+  const mm = pad2(t.minute);
+  if (calendarType === 'gregorian') {
+    if (hourCycle === 24) return `${pad2(t.hour)}:${mm}`;
+    const g = toGregorianTime12h(t.hour);
+    return `${g.hour}:${mm} ${g.ampm}`;
+  }
+  const period = getEthTimePeriod(t.hour, periodConfig);
+  const name = locale === 'en' ? ethTimePeriodsEn[ethTimePeriods.indexOf(period)] : period;
+  return `${name} ${toEthiopianTime(t.hour, t.minute).hour}:${mm}`;
+}
+
+/**
+ * Reads a time of day from text and returns it on the 24-hour clock, or `null` if it is not one.
+ *
+ * Understands `20:00`, `8:00 PM`, and Ethiopian times with ቀን / ማታ or a period name before or
+ * after the hour, in Amharic or English: `2:00 ማታ`, `ምሽት 2:00`, `Evening 2:00`.
+ */
+export function parseTimeOfDay(text: string): TimeOfDay | null {
+  const m = text.trim().match(/^(\D*?)\s*(\d{1,2}):(\d{2})\s*(\D*)$/);
+  if (!m || (m[1] && m[4])) return null;
+  const mark = (m[1] || m[4]).trim().replace(/\s+/g, ' ');
+  const hour = Number(m[2]);
+  const minute = Number(m[3]);
+  if (!mark) return isTimeOfDay(hour, minute) ? { hour, minute } : null;
+  if (hour < 1 || hour > 12 || minute > 59) return null;
+
+  const lower = mark.toLowerCase();
+  if (lower === 'am' || lower === 'pm') {
+    return { hour: toGregorianTime24h(hour, lower === 'am' ? 'AM' : 'PM'), minute };
+  }
+  if (mark === 'ቀን' || lower === 'day') return toGregorianTime(hour, minute, 'ቀን');
+  const en = ethTimePeriodsEn.findIndex((p) => p.toLowerCase() === lower);
+  const period = en >= 0 ? ethTimePeriods[en] : ethTimePeriods.find((p) => p === mark);
+  return period ? toGregorianTime(hour, minute, period) : null;
 }
